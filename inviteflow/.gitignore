@@ -1,0 +1,30 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.production
+
+# Server
+server/uploads/cards/
+server/uploads/avatars/
+server/uploads/templates/
+!server/uploads/.gitkeep
+
+# Prisma
+server/prisma/migrations/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Build
+build/
+*.tsbuildinfo

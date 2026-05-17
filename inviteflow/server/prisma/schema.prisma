@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  SCANNER
+}
+
+enum EventType {
+  WEDDING
+  SENDOFF
+  PARTY
+  SEMINAR
+  OTHER
+}
+
+enum EventStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+}
+
+enum InviteType {
+  SINGLE
+  DOUBLE
+}
+
+enum InviteeStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum ScanMethod {
+  QR
+  CODE
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  logo      String?
+  phone     String?
+  email     String?
+  plan      String   @default("FREE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users  User[]
+  events Event[]
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  password       String
+  role           Role     @default(ADMIN)
+  organizationId String?
+  eventId        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  scanLogs     ScanLog[]
+}
+
+model Event {
+  id             String      @id @default(cuid())
+  name           String
+  type           EventType   @default(OTHER)
+  date           DateTime
+  time           String
+  venue          String
+  description    String?
+  organizationId String
+  templateId     String?
+  status         EventStatus @default(DRAFT)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template     Template?    @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  invitees     Invitee[]
+}
+
+model Template {
+  id           String   @id @default(cuid())
+  name         String
+  previewImage String?
+  htmlContent  String   @db.Text
+  category     String   @default("GENERAL")
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  events Event[]
+}
+
+model Invitee {
+  id              String        @id @default(cuid())
+  name            String
+  phone           String
+  email           String?
+  whatsappEnabled Boolean       @default(true)
+  inviteType      InviteType    @default(SINGLE)
+  guestName       String?
+  uniqueCode      String        @unique
+  qrCodeUrl       String?
+  cardImageUrl    String?
+  cardDoubleUrl   String?
+  status          InviteeStatus @default(PENDING)
+  checkedIn       Boolean       @default(false)
+  checkedInAt     DateTime?
+  checkedInBy     String?
+  eventId         String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  event    Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  scanLogs ScanLog[]
+}
+
+model ScanLog {
+  id        String     @id @default(cuid())
+  inviteeId String
+  scannedBy String
+  method    ScanMethod @default(QR)
+  timestamp DateTime   @default(now())
+  location  String?
+
+  invitee  Invitee @relation(fields: [inviteeId], references: [id], onDelete: Cascade)
+  scannedByUser User @relation(fields: [scannedBy], references: [id])
+}
